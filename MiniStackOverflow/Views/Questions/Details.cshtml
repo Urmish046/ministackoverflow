@@ -1,0 +1,189 @@
+@model Question
+@{
+    ViewData["Title"] = Model.Title;
+    var loggedIn = SessionHelper.IsLoggedIn(Context.Session);
+    var currentUserId = Context.Session.GetInt32(SessionHelper.UserIdKey);
+    var canManageQuestion = loggedIn &&
+        (SessionHelper.IsAdmin(Context.Session) || currentUserId == Model.UserId);
+    var isQuestionOwner = loggedIn && currentUserId == Model.UserId;
+    var reputationByUser = ViewData["Reputations"] as Dictionary<int, int> ?? new Dictionary<int, int>();
+}
+
+<!-- Breadcrumb navigation -->
+<nav aria-label="breadcrumb" class="mb-3">
+    <a asp-action="Index" class="text-decoration-none">Questions</a>
+    <span class="text-muted"> / Question</span>
+</nav>
+
+<!-- Question details -->
+<article class="question-detail mb-4">
+        <div class="question-title-row mb-3">
+            <h1 class="question-detail-title">@Model.Title</h1>
+            @if (canManageQuestion)
+            {
+                <div class="question-actions">
+                    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm edit-question-action">Edit</a>
+                    <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-sm delete-question-action">Delete</a>
+                </div>
+            }
+        </div>
+        <div class="content-text mb-4">@Model.Body</div>
+        <div class="question-meta detail-meta border-top pt-3">
+            <span>Asked by <strong><a asp-controller="Account" asp-action="Profile" asp-route-id="@Model.UserId">@(Model.User?.Username ?? "Unknown")</a></strong> · @reputationByUser.GetValueOrDefault(Model.UserId) reputation</span>
+            <span>@Model.CreatedAt.ToString("MMM d, yyyy 'at' h:mm tt")</span>
+            <span>@Model.ViewCount views</span>
+        </div>
+</article>
+
+<!-- Answers and their existing moderation/voting controls -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h4 mb-0">@Model.Answers.Count answer@(Model.Answers.Count == 1 ? "" : "s")</h2>
+</div>
+
+@if (TempData["VoteMessage"] is string voteMessage)
+{
+    <div class="site-toast toast-info" role="status" data-toast><span class="toast-mark" aria-hidden="true">i</span><span class="toast-message">@voteMessage</span><button type="button" class="toast-close" data-toast-close aria-label="Dismiss notification">×</button></div>
+}
+@if (TempData["AnswerActionMessage"] is string answerActionMessage)
+{
+    <div class="site-toast toast-info" role="status" data-toast><span class="toast-mark" aria-hidden="true">i</span><span class="toast-message">@answerActionMessage</span><button type="button" class="toast-close" data-toast-close aria-label="Dismiss notification">×</button></div>
+}
+@if (TempData["CommentMessage"] is string commentMessage)
+{
+    <div class="site-toast toast-info" role="status" data-toast><span class="toast-mark" aria-hidden="true">i</span><span class="toast-message">@commentMessage</span><button type="button" class="toast-close" data-toast-close aria-label="Dismiss notification">×</button></div>
+}
+
+@if (Model.Answers.Count == 0)
+{
+    <p class="answer-empty text-muted">No answers yet. Share a helpful answer below.</p>
+}
+else
+{
+    @foreach (var answer in Model.Answers)
+    {
+        var canDeleteAnswer = loggedIn &&
+            (SessionHelper.IsAdmin(Context.Session) || currentUserId == answer.UserId);
+        var voteScore = answer.Votes.Sum(vote => vote.Value);
+        var isAccepted = Model.AcceptedAnswerId == answer.Id;
+        <article class="answer-entry @(isAccepted ? "accepted-answer" : "")">
+                <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                    @if (isAccepted)
+                    {
+                        <span class="badge text-bg-success">&#10003; Accepted</span>
+                    }
+                    else
+                    {
+                        <span></span>
+                    }
+                    @if (isQuestionOwner)
+                    {
+                        <form asp-controller="Answers" asp-action="Accept" method="post">
+                            <input type="hidden" name="answerId" value="@answer.Id" />
+                            <button type="submit" class="btn btn-outline-success btn-sm">@(isAccepted ? "Unaccept" : "Accept")</button>
+                        </form>
+                    }
+                </div>
+                <div class="content-text mb-3">@answer.Body</div>
+                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 border-top pt-3">
+                    <div class="question-meta">
+                        <span>Answered by <strong><a asp-controller="Account" asp-action="Profile" asp-route-id="@answer.UserId">@(answer.User?.Username ?? "Unknown")</a></strong> · @reputationByUser.GetValueOrDefault(answer.UserId) reputation</span>
+                        <span>@answer.CreatedAt.ToString("MMM d, yyyy 'at' h:mm tt")</span>
+                    </div>
+                    <div class="vote-controls d-flex align-items-center gap-2">
+                        <form asp-controller="Votes" asp-action="Vote" method="post">
+                            <input type="hidden" name="answerId" value="@answer.Id" />
+                            <button type="submit" name="value" value="1" class="btn btn-outline-primary btn-sm vote-button" title="Upvote this answer" aria-label="Upvote this answer">↑</button>
+                        </form>
+                        <span class="badge rounded-pill bg-primary fs-6 vote-score" aria-label="Vote score">@voteScore</span>
+                        <form asp-controller="Votes" asp-action="Vote" method="post">
+                            <input type="hidden" name="answerId" value="@answer.Id" />
+                            <button type="submit" name="value" value="-1" class="btn btn-outline-primary btn-sm vote-button" title="Downvote this answer" aria-label="Downvote this answer">↓</button>
+                        </form>
+                        @if (canDeleteAnswer)
+                        {
+                            <form asp-controller="Answers" asp-action="Delete" asp-route-id="@answer.Id" method="post">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Delete answer</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+                <!-- Comments and comment form -->
+                <div class="comments-section mt-3 pt-2">
+                    @if (answer.Comments.Count > 0)
+                    {
+                        <div class="mb-3">
+                            @foreach (var comment in answer.Comments.OrderBy(item => item.CreatedAt))
+                            {
+                                var canDeleteComment = loggedIn &&
+                                    (SessionHelper.IsAdmin(Context.Session) || currentUserId == comment.UserId);
+                                <div class="comment-entry d-flex justify-content-between align-items-start gap-3 mb-2">
+                                    <div>
+                                        <div class="small text-muted">
+                                            <strong><a asp-controller="Account" asp-action="Profile" asp-route-id="@comment.UserId">@(comment.User?.Username ?? "Unknown")</a></strong>
+                                            <span> · @reputationByUser.GetValueOrDefault(comment.UserId) reputation</span>
+                                            <span> · @comment.CreatedAt.ToString("MMM d, yyyy 'at' h:mm tt")</span>
+                                        </div>
+                                        <div class="small">@comment.Body</div>
+                                    </div>
+                                    @if (canDeleteComment)
+                                    {
+                                        <form asp-controller="Comments" asp-action="Delete" method="post">
+                                            <input type="hidden" name="id" value="@comment.Id" />
+                                            <button type="submit" class="btn btn-link btn-sm text-danger p-0">Delete</button>
+                                        </form>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                    @if (loggedIn)
+                    {
+                        @if (TempData[$"CommentError_{answer.Id}"] is string commentError)
+                        {
+                            <div class="site-toast toast-error" role="alert" data-toast><span class="toast-mark" aria-hidden="true">!</span><span class="toast-message">@commentError</span><button type="button" class="toast-close" data-toast-close aria-label="Dismiss notification">×</button></div>
+                        }
+                        <form asp-controller="Comments" asp-action="Create" method="post" class="d-flex flex-column flex-sm-row gap-2">
+                            <input type="hidden" name="answerId" value="@answer.Id" />
+                            <label for="comment-@answer.Id" class="visually-hidden">Add a comment</label>
+                            <input id="comment-@answer.Id" name="Body" maxlength="300" required class="form-control form-control-sm" placeholder="Add a short comment" />
+                            <button type="submit" class="btn btn-outline-primary btn-sm flex-shrink-0">Comment</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <p class="small text-muted mb-0"><a asp-controller="Account" asp-action="Login">Log in</a> to comment.</p>
+                    }
+                </div>
+        </article>
+    }
+}
+
+<!-- Answer composition -->
+@if (TempData["AnswerError"] is string answerError)
+{
+    <div class="toast-region" data-toast-region aria-live="assertive">
+        <div class="site-toast toast-error" role="alert" data-toast><span class="toast-mark" aria-hidden="true">!</span><span class="toast-message">@answerError</span><button type="button" class="toast-close" data-toast-close aria-label="Dismiss notification">×</button></div>
+    </div>
+}
+<section class="answer-form-section mt-4">
+    @if (!isQuestionOwner)
+    {
+        <h2 class="h4 mb-3">Your Answer</h2>
+        @if (loggedIn)
+        {
+            <form asp-controller="Answers" asp-action="Create" method="post">
+                <input type="hidden" name="questionId" value="@Model.Id" />
+                <div class="mb-3">
+                    <label for="Body" class="form-label">Write your answer</label>
+                    <textarea id="Body" name="Body" class="form-control" rows="6" maxlength="10000" required></textarea>
+                    <div class="form-text">Keep your answer clear and helpful.</div>
+                </div>
+                <button type="submit" class="btn btn-primary">Post answer</button>
+            </form>
+        }
+        else
+        {
+            <p class="text-muted mb-0"><a asp-controller="Account" asp-action="Login">Log in</a> to post an answer.</p>
+        }
+    }
+</section>

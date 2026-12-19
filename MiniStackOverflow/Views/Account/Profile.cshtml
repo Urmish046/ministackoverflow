@@ -1,0 +1,77 @@
+@model UserProfileViewModel
+@{
+    ViewData["Title"] = $"{Model.User.Username}'s Profile";
+}
+
+<!-- Public profile summary -->
+<header class="profile-heading mb-4">
+        <p class="eyebrow mb-1">Community profile</p>
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+            <div>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="avatar avatar-profile" aria-hidden="true">@(Model.User.Username.Substring(0, 1).ToUpper())</span>
+                    <h1 class="h2 mb-1">@Model.User.Username</h1>
+                </div>
+                <p class="text-muted mb-0">Member since @Model.User.CreatedAt.ToString("MMM d, yyyy")</p>
+            </div>
+            <div class="text-sm-end">
+                <span class="d-block small text-muted">Reputation</span>
+                <span class="h2 text-primary mb-0">@Model.Reputation</span>
+            </div>
+        </div>
+</header>
+
+<!-- Questions and answers by this member -->
+<div class="row g-4">
+    <section class="col-lg-6">
+        <div class="profile-section">
+                <h2 class="h4 mb-3">Questions (@Model.Questions.Count)</h2>
+                @if (Model.Questions.Count == 0)
+                {
+                    <p class="text-muted mb-0">This user has not asked any questions yet.</p>
+                }
+                else
+                {
+                    <div class="list-group list-group-flush">
+                        @foreach (var question in Model.Questions)
+                        {
+                            <a asp-controller="Questions" asp-action="Details" asp-route-id="@question.Id" class="list-group-item list-group-item-action px-0">
+                                <span class="fw-semibold">@question.Title</span>
+                                <span class="small text-muted d-block">@question.CreatedAt.ToString("MMM d, yyyy")</span>
+                            </a>
+                        }
+                    </div>
+                }
+        </div>
+    </section>
+    <section class="col-lg-6">
+        <div class="profile-section">
+                <h2 class="h4 mb-3">Answers (@Model.Answers.Count)</h2>
+                @if (Model.Answers.Count == 0)
+                {
+                    <p class="text-muted mb-0">This user has not answered any questions yet.</p>
+                }
+                else
+                {
+                    <div class="list-group list-group-flush">
+                        @foreach (var answer in Model.Answers)
+                        {
+                            var preview = answer.Body.Length > 220 ? answer.Body[..220] + "…" : answer.Body;
+                            <div class="list-group-item px-0">
+                                <p class="content-text mb-2">@preview</p>
+                                <span class="small text-muted">On question: </span>
+                                @if (answer.Question is not null)
+                                {
+                                    <a asp-controller="Questions" asp-action="Details" asp-route-id="@answer.QuestionId" class="small">@answer.Question.Title</a>
+                                }
+                                else
+                                {
+                                    <span class="small text-muted">Question unavailable</span>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+        </div>
+    </section>
+</div>

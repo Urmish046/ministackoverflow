@@ -1,0 +1,69 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Admin Dashboard";
+}
+
+<!-- Admin navigation and dashboard heading -->
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <p class="eyebrow mb-1">Administration</p>
+        <h1 class="mb-0">Dashboard</h1>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Questions" class="btn btn-outline-primary btn-sm">Questions</a>
+        <a asp-action="Answers" class="btn btn-outline-primary btn-sm">Answers</a>
+        <a asp-action="Comments" class="btn btn-outline-primary btn-sm">Comments</a>
+        <a asp-action="Users" class="btn btn-outline-primary btn-sm">Users</a>
+    </div>
+</div>
+
+<!-- Community statistics -->
+<div class="admin-stats d-flex flex-wrap gap-4 mb-4">
+    <div><p class="text-muted mb-0">Users</p><p class="h3 mb-0">@Model.UserCount</p></div>
+    <div><p class="text-muted mb-0">Questions</p><p class="h3 mb-0">@Model.QuestionCount</p></div>
+    <div><p class="text-muted mb-0">Answers</p><p class="h3 mb-0">@Model.AnswerCount</p></div>
+    <div><p class="text-muted mb-0">Comments</p><p class="h3 mb-0">@Model.CommentCount</p></div>
+    <div><p class="text-muted mb-0">Votes</p><p class="h3 mb-0">@Model.VoteCount</p></div>
+</div>
+
+<!-- Recent activity -->
+<div class="admin-activity">
+    <section class="admin-activity-section">
+                <h2 class="h5 mb-3">Five newest questions</h2>
+                @if (Model.NewestQuestions.Count == 0)
+                {
+                    <p class="text-muted mb-0">No questions yet.</p>
+                }
+                else
+                {
+                    <div class="list-group list-group-flush">
+                        @foreach (var question in Model.NewestQuestions)
+                        {
+                            <a asp-controller="Questions" asp-action="Details" asp-route-id="@question.Id" class="list-group-item list-group-item-action px-0">
+                                <span class="fw-semibold">@question.Title</span>
+                                <span class="small text-muted d-block"><a asp-controller="Account" asp-action="Profile" asp-route-id="@question.UserId">@(question.User?.Username ?? "Unknown")</a> · @question.CreatedAt.ToString("MMM d, yyyy")</span>
+                            </a>
+                        }
+                    </div>
+                }
+    </section>
+    <section class="admin-activity-section">
+                <h2 class="h5 mb-3">Five newest users</h2>
+                @if (Model.NewestUsers.Count == 0)
+                {
+                    <p class="text-muted mb-0">No users yet.</p>
+                }
+                else
+                {
+                    <div class="list-group list-group-flush">
+                        @foreach (var user in Model.NewestUsers)
+                        {
+                            <div class="list-group-item px-0">
+                                <a asp-controller="Account" asp-action="Profile" asp-route-id="@user.Id" class="fw-semibold">@user.Username</a>
+                                <span class="small text-muted d-block">@user.Role · @user.CreatedAt.ToString("MMM d, yyyy")</span>
+                            </div>
+                        }
+                    </div>
+                }
+    </section>
+</div>

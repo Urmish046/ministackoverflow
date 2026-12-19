@@ -1,0 +1,111 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - MiniStackOverflow</title>
+    <script type="importmap"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/MiniStackOverflow.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header>
+        <!-- Main navigation -->
+        <nav class="navbar navbar-expand-lg site-navbar">
+            <div class="container-fluid px-3 px-lg-4">
+                <a class="navbar-brand fw-semibold d-flex align-items-center gap-2" asp-controller="Questions" asp-action="Index" aria-label="MiniStackOverflow home">
+                    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 5.5h14v10H12l-4.5 3v-3H5v-10Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 9h7M8.5 12h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+                    <span>MiniStackOverflow</span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent"
+                        aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarSupportedContent">
+                    <ul class="navbar-nav me-auto align-items-lg-center">
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Questions" asp-action="Index">Questions</a>
+                        </li>
+                        @if (SessionHelper.IsAdmin(Context.Session))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Admin" asp-action="Index">Admin</a>
+                            </li>
+                        }
+                        @if (SessionHelper.IsLoggedIn(Context.Session))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Questions" asp-action="Create">Ask Question</a>
+                            </li>
+                        }
+                    </ul>
+                    <ul class="navbar-nav ms-auto align-items-lg-center">
+                        <li class="nav-item me-lg-2">
+                            <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark theme" title="Toggle color theme">
+                                <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+                                <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.4A8.5 8.5 0 0 1 8.6 3.8 8.6 8.6 0 1 0 20.2 15.4Z"/></svg>
+                            </button>
+                        </li>
+                        @if (SessionHelper.IsLoggedIn(Context.Session))
+                        {
+                            <li class="nav-item">
+                                <span class="nav-link user-greeting"><span class="avatar avatar-nav" aria-hidden="true">@SessionHelper.GetUsername(Context.Session)?.Substring(0, 1).ToUpper()</span><span>Hello, @SessionHelper.GetUsername(Context.Session)</span></span>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Account" asp-action="Logout">Logout</a>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Account" asp-action="Login">Login</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Account" asp-action="Register">Register</a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+    <!-- Page content and status messages -->
+    <div class="toast-region" data-toast-region aria-live="polite" aria-relevant="additions text">
+        @if (TempData["Message"] is string message)
+        {
+            <div class="site-toast toast-success" role="status" data-toast>
+                <span class="toast-mark" aria-hidden="true">✓</span>
+                <span class="toast-message">@message</span>
+                <button type="button" class="toast-close" data-toast-close aria-label="Dismiss notification">×</button>
+            </div>
+        }
+        @if (TempData["Error"] is string error)
+        {
+            <div class="site-toast toast-error" role="alert" data-toast>
+                <span class="toast-mark" aria-hidden="true">!</span>
+                <span class="toast-message">@error</span>
+                <button type="button" class="toast-close" data-toast-close aria-label="Dismiss notification">×</button>
+            </div>
+        }
+    </div>
+    <main role="main" class="site-main py-4 py-lg-5">
+        @RenderBody()
+    </main>
+
+    <!-- Site footer -->
+    <footer class="site-footer py-4">
+        <div class="container-fluid px-3 px-lg-4 text-center">
+            <span class="fw-semibold">MiniStackOverflow</span>
+        </div>
+    </footer>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/theme-toggle.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

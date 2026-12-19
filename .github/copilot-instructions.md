@@ -1,0 +1,12 @@
+# Copilot Instructions
+
+## Project Guidelines
+- For this MiniStackOverflow project: keep code simple and beginner-friendly; use MVC controllers with AppDbContext directly (no services/repositories), add brief comments to every action method, use session-based custom authentication rather than ASP.NET Identity, and implement only the phase the user explicitly authorizes without starting later phases.
+- For voting functionality, use a POST action with the existing SessionHelper, allow one vote per user/answer, toggle same-direction votes off, update opposite-direction votes, block guests and self-voting with friendly feedback, and avoid a migration because the Votes table/index already exists.
+- For MiniStackOverflow Phase 5, use the existing Questions/Index GET action with query parameters named search, filter, and sortOrder; keep selected values visible, allow guest read-only search, use async EF Core LINQ, add no packages/migration, and stop before Phase 6.
+- For MiniStackOverflow Phase 6: only the question owner can accept/unaccept answers; accepted answers must sort before vote-ranked answers; comments are required up to 300 characters, readable by guests, creatable by logged-in users, and deletable by owner/Admin. Do not add migrations/packages or begin Phase 7.
+- For MiniStackOverflow Phase 7, protect all AdminController actions with SessionHelper.IsAdmin and friendly redirects; use confirmed POST deletions, TempData feedback, direct async EF Core/AppDbContext, and reuse transactional helpers to clear accepted-answer references and delete comments/votes before answers/questions/users. Do not start Phase 8.
+- For MiniStackOverflow Phase 8: add `Question.ViewCount` and count once per session per question, add only the additive migration named `AddViewCountToQuestion` (never drop/reset data), calculate reputation from votes and accepted answers without storing it, and link authors to public profiles. Keep MVC/AppDbContext direct and add no packages.
+
+## UI Guidelines
+- Redesign the UI to be visually distinctive and polished; ask for a preferred visual direction before iterating further. Use selective gradients and playful bubble-like accents, especially to fix awkward Edit/Delete buttons; maintain a clean, no-card content-first layout.

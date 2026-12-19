@@ -1,0 +1,21 @@
+# Build output and generated assets
+**/bin/
+**/obj/
+
+# IDE and user-specific files
+.vs/
+**/*.user
+**/*.suo
+**/*.userosscache
+**/*.sln.docstates
+
+# Local configuration and secrets
+**/appsettings.json
+**/appsettings.Development.json
+.env
+.env.*
+!.env.example
+
+# Logs and temporary files
+*.log
+*.tmp
